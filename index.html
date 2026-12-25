@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Connections</title>
+  <meta property="og:title" content="Connections" />
+  <meta property="og:description" content="Create four groups of four." />
+  <meta name="theme-color" content="#ffffff" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #121212;
+      --muted: #5a594e;
+      --tile-bg: #efefe6;
+      --tile-hover: #e5e5db;
+      --tile-selected: #5a594e;
+      --tile-selected-text: #ffffff;
+      --border: #d3d6da;
+      --yellow: #f9df6d;
+      --green: #a0c35a;
+      --blue: #b0c4ef;
+      --purple: #ba81c5;
+      --gap: 8px;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      touch-action: manipulation;
+    }
+
+    header {
+      width: 100%;
+      border-bottom: 1px solid #e2e2e2;
+      padding: 14px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .edition-tag {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    main {
+      width: 100%;
+      max-width: 624px;
+      padding: 16px 12px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--text);
+      margin: 4px 0 18px;
+      text-align: center;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast {
+      background: #121212;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Board */
+    .board {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+    }
+
+    .solved-container {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+      width: 100%;
+    }
+
+    .solved-row {
+      width: 100%;
+      min-height: 76px;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .solved-row.yellow { background: var(--yellow); }
+    .solved-row.green  { background: var(--green); }
+    .solved-row.blue   { background: var(--blue); }
+    .solved-row.purple { background: var(--purple); }
+
+    .solved-title {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .solved-items {
+      font-size: 14px;
+      font-weight: 500;
+      text-transform: uppercase;
+      line-height: 1.25;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--gap);
+      width: 100%;
+    }
+
+    .tile {
+      aspect-ratio: 1 / 0.85;
+      min-height: 72px;
+      background: var(--tile-bg);
+      color: var(--text);
+      border: none;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.15;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      user-select: none;
+      word-break: break-word;
+      hyphens: auto;
+      transition: background-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+    }
+
+    .tile.long-text {
+      font-size: 11.5px;
+    }
+
+    @media (min-width: 480px) {
+      .tile {
+        min-height: 80px;
+        font-size: 15px;
+        padding: 8px;
+      }
+      .tile.long-text {
+        font-size: 13px;
+      }
+      .solved-row {
+        min-height: 80px;
+      }
+      .solved-title, .solved-items {
+        font-size: 15px;
+      }
+    }
+
+    @media (hover: hover) {
+      .tile:hover:not(.selected) {
+        background: var(--tile-hover);
+      }
+    }
+
+    .tile:active {
+      transform: scale(0.96);
+    }
+
+    .tile.selected {
+      background: var(--tile-selected);
+      color: var(--tile-selected-text);
+    }
+
+    .tile.hop {
+      animation: hop 0.35s ease;
+    }
+
+    .tile.shake {
+      animation: shake 0.42s ease;
+    }
+
+    @keyframes hop {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-9px); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      60% { opacity: 1; transform: scale(1.02); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Mistakes */
+    .mistakes-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 22px 0 20px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .dot.lost {
+      transform: scale(0);
+      opacity: 0;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: 999px;
+      border: 1px solid #121212;
+      background: #ffffff;
+      color: #121212;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #121212;
+      color: #ffffff;
+    }
+
+    .btn-primary:disabled {
+      background: #ffffff;
+      color: #121212;
+      border-color: #7f7f7f;
+    }
+
+    .post-game-actions {
+      display: none;
+      margin-top: 22px;
+      gap: 10px;
+    }
+
+    .post-game-actions.visible {
+      display: flex;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 380px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: none;
+      border: none;
+      font-size: 24px;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .modal h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      margin: 0 0 6px;
+    }
+
+    .modal-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+    }
+
+    .emoji-grid {
+      font-size: 26px;
+      line-height: 1.3;
+      letter-spacing: 2px;
+      margin: 0 auto 22px;
+      white-space: pre-line;
+      user-select: all;
+    }
+
+    .modal-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .modal-buttons .btn {
+      width: 100%;
+      max-width: 240px;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-row">
+      <h1>Connections</h1>
+    </div>
+  </header>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <main>
+    <p class="subtitle">Create four groups of four!</p>
+
+    <div class="board">
+      <div class="solved-container" id="solvedContainer"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="mistakes-row" id="mistakesRow">
+      <span>Mistakes remaining:</span>
+      <div class="dots" id="dots">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <button class="btn" id="shuffleBtn" type="button">Shuffle</button>
+      <button class="btn" id="deselectBtn" type="button" disabled>Deselect All</button>
+      <button class="btn btn-primary" id="submitBtn" type="button" disabled>Submit</button>
+    </div>
+
+    <div class="post-game-actions" id="postGameActions">
+      <button class="btn btn-primary" id="viewResultsBtn" type="button">View Results</button>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      <h2 id="modalTitle">Splendid!</h2>
+      <p class="modal-sub" id="modalSub">Connections</p>
+      <div class="emoji-grid" id="emojiGrid"></div>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" id="shareBtn" type="button">Share Results</button>
+        <button class="text-link" id="resetBtn" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // EDIT YOUR PUZZLE HERE
+    // =========================================================
+    const PUZZLE = {
+      title: "Connections",
+      groups: [
+        {
+          color: "yellow",
+          emoji: "🟨",
+          category: "Iconic Food",
+          items: ["GARLICKY", "3RD PATTY", "COLD STEAK", "PRALINE"]
+        },
+        {
+          color: "green",
+          emoji: "🟩",
+          category: "Features of Nature We've Hiked",
+          items: ["GRASSLANDS", "REDWOODS", "BAY", "MOUNTAINS"]
+        },
+        {
+          color: "blue",
+          emoji: "🟦",
+          category: "First Dates",
+          items: ["BALCONY", "STARS", "IKEA", "PICNIC"]
+        },
+        {
+          color: "purple",
+          emoji: "🟪",
+          category: "Characters / Subjects in Movies We Watched",
+          items: ["BEAR", "HOLMES", "SNOW", "FRANK"]
+        }
+      ]
+    };
+    // =========================================================
+
+    const MAX_MISTAKES = 4;
+    const STORAGE_KEY = "custom-connections-state-v4";
+
+    // Build lookup map: item -> group index
+    const itemToGroup = {};
+    PUZZLE.groups.forEach((g, idx) => {
+      g.items.forEach((item) => {
+        itemToGroup[item] = idx;
+      });
+    });
+
+    let state = {
+      remaining: [],
+      selected: [],
+      solvedGroups: [], // array of group indices
+      guesses: [],      // array of sorted item arrays (for duplicate detection)
+      guessEmojis: [],  // array of emoji strings (e.g. "🟨🟩🟦🟪")
+      mistakesLeft: MAX_MISTAKES,
+      status: "playing" // "playing" | "won" | "lost"
+    };
+
+    let isAnimating = false;
+
+    // DOM refs
+    const gridEl = document.getElementById("grid");
+    const solvedEl = document.getElementById("solvedContainer");
+    const dotsEl = document.getElementById("dots");
+    const mistakesRowEl = document.getElementById("mistakesRow");
+    const controlsEl = document.getElementById("controls");
+    const postGameActionsEl = document.getElementById("postGameActions");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const deselectBtn = document.getElementById("deselectBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const viewResultsBtn = document.getElementById("viewResultsBtn");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalClose = document.getElementById("modalClose");
+    const modalTitle = document.getElementById("modalTitle");
+    const emojiGridEl = document.getElementById("emojiGrid");
+    const shareBtn = document.getElementById("shareBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const toastContainer = document.getElementById("toastContainer");
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showToast(msg, duration = 1800) {
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = msg;
+      toastContainer.innerHTML = "";
+      toastContainer.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add("show"));
+      setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 220);
+      }, duration);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        // Validate that saved items match current puzzle
+        const allCurrent = PUZZLE.groups.flatMap((g) => g.items).sort().join("|");
+        const allSaved = [
+          ...parsed.remaining,
+          ...parsed.solvedGroups.flatMap((idx) => PUZZLE.groups[idx]?.items || [])
+        ].sort().join("|");
+        if (allCurrent !== allSaved) return false;
+        state = parsed;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function initNewGame() {
+      const allItems = PUZZLE.groups.flatMap((g) => g.items);
+      state = {
+        remaining: shuffleArray(allItems),
+        selected: [],
+        solvedGroups: [],
+        guesses: [],
+        guessEmojis: [],
+        mistakesLeft: MAX_MISTAKES,
+        status: "playing"
+      };
+      saveState();
+      render();
+    }
+
+    function render() {
+      // Solved rows
+      solvedEl.innerHTML = "";
+      state.solvedGroups.forEach((groupIdx) => {
+        const group = PUZZLE.groups[groupIdx];
+        const row = document.createElement("div");
+        row.className = `solved-row ${group.color}`;
+        row.innerHTML = `
+          <div class="solved-title">${group.category}</div>
+          <div class="solved-items">${group.items.join(", ")}</div>
+        `;
+        solvedEl.appendChild(row);
+      });
+
+      // Remaining tiles
+      gridEl.innerHTML = "";
+      state.remaining.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile";
+        if (item.length > 10) btn.classList.add("long-text");
+        if (state.selected.includes(item)) btn.classList.add("selected");
+        btn.textContent = item;
+        btn.dataset.item = item;
+        btn.addEventListener("click", () => toggleSelect(item));
+        gridEl.appendChild(btn);
+      });
+
+      // Mistakes dots
+      const dots = dotsEl.querySelectorAll(".dot");
+      dots.forEach((dot, i) => {
+        dot.classList.toggle("lost", i >= state.mistakesLeft);
+      });
+
+      // Controls visibility
+      const finished = state.status !== "playing";
+      mistakesRowEl.style.display = finished ? "none" : "flex";
+      controlsEl.style.display = finished ? "none" : "flex";
+      postGameActionsEl.classList.toggle("visible", finished);
+
+      deselectBtn.disabled = state.selected.length === 0 || isAnimating;
+      submitBtn.disabled = state.selected.length !== 4 || isAnimating;
+      shuffleBtn.disabled = isAnimating;
+    }
+
+    function toggleSelect(item) {
+      if (isAnimating || state.status !== "playing") return;
+      const idx = state.selected.indexOf(item);
+      if (idx >= 0) {
+        state.selected.splice(idx, 1);
+      } else {
+        if (state.selected.length >= 4) return;
+        state.selected.push(item);
+      }
+      render();
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function handleSubmit() {
+      if (isAnimating || state.selected.length !== 4 || state.status !== "playing") return;
+
+      const guessSorted = [...state.selected].sort();
+      const guessKey = guessSorted.join("|");
+      if (state.guesses.some((g) => g.join("|") === guessKey)) {
+        showToast("Already guessed!");
+        return;
+      }
+
+      isAnimating = true;
+      render();
+
+      // Hop animation on selected tiles in visual order
+      const selectedTiles = Array.from(gridEl.querySelectorAll(".tile.selected"));
+      for (let i = 0; i < selectedTiles.length; i++) {
+        selectedTiles[i].classList.add("hop");
+        await sleep(90);
+      }
+      await sleep(260);
+
+      // Record guess
+      state.guesses.push(guessSorted);
+      const emojis = state.selected.map((item) => PUZZLE.groups[itemToGroup[item]].emoji).join("");
+      state.guessEmojis.push(emojis);
+
+      // Count matches per group
+      const counts = {};
+      state.selected.forEach((item) => {
+        const gIdx = itemToGroup[item];
+        counts[gIdx] = (counts[gIdx] || 0) + 1;
+      });
+
+      const entries = Object.entries(counts);
+      const matchEntry = entries.find(([, c]) => c === 4);
+
+      if (matchEntry) {
+        const groupIdx = Number(matchEntry[0]);
+        state.solvedGroups.push(groupIdx);
+        state.remaining = state.remaining.filter((item) => itemToGroup[item] !== groupIdx);
+        state.selected = [];
+
+        if (state.solvedGroups.length === PUZZLE.groups.length) {
+          state.status = "won";
+        }
+        saveState();
+        isAnimating = false;
+        render();
+
+        if (state.status === "won") {
+          await sleep(500);
+          openModal();
+        }
+      } else {
+        const isOneAway = entries.some(([, c]) => c === 3);
+
+        selectedTiles.forEach((t) => {
+          t.classList.remove("hop");
+          t.classList.add("shake");
+        });
+
+        state.mistakesLeft = Math.max(0, state.mistakesLeft - 1);
+        saveState();
+
+        // Update dots right away
+        const dots = dotsEl.querySelectorAll(".dot");
+        dots.forEach((dot, i) => dot.classList.toggle("lost", i >= state.mistakesLeft));
+
+        if (isOneAway && state.mistakesLeft > 0) {
+          showToast("One away...");
+        }
+
+        await sleep(500);
+
+        if (state.mistakesLeft === 0) {
+          state.status = "lost";
+          state.selected = [];
+          render();
+          showToast("Next time!", 1600);
+
+          // Auto-reveal remaining categories one by one
+          const unsolved = PUZZLE.groups
+            .map((_, idx) => idx)
+            .filter((idx) => !state.solvedGroups.includes(idx));
+
+          for (const idx of unsolved) {
+            await sleep(750);
+            state.solvedGroups.push(idx);
+            state.remaining = state.remaining.filter((item) => itemToGroup[item] !== idx);
+            render();
+          }
+
+          saveState();
+          isAnimating = false;
+          render();
+          await sleep(600);
+          openModal();
+        } else {
+          selectedTiles.forEach((t) => t.classList.remove("shake"));
+          isAnimating = false;
+          render();
+        }
+      }
+    }
+
+    function getResultHeading() {
+      if (state.status === "lost") return "Next Time!";
+      const mistakesMade = MAX_MISTAKES - state.mistakesLeft;
+      if (mistakesMade === 0) return "Perfect!";
+      if (mistakesMade === 1) return "Great!";
+      if (mistakesMade === 2) return "Solid!";
+      return "Phew!";
+    }
+
+    function getShareText() {
+      return `${PUZZLE.title}\n${state.guessEmojis.join("\n")}`;
+    }
+
+    function openModal() {
+      modalTitle.textContent = getResultHeading();
+      emojiGridEl.textContent = state.guessEmojis.join("\n");
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    async function handleShare() {
+      const text = getShareText();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast("Copied results to clipboard!");
+          return;
+        }
+      } catch (_) {}
+
+      // Fallback for older iOS Safari contexts
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied results to clipboard!");
+      } catch (_) {
+        showToast("Select the grid above to copy!");
+      }
+      ta.remove();
+    }
+
+    // Event listeners
+    shuffleBtn.addEventListener("click", () => {
+      if (isAnimating) return;
+      state.remaining = shuffleArray(state.remaining);
+      saveState();
+      render();
+    });
+
+    deselectBtn.addEventListener("click", () => {
+      if (isAnimating) return;
+      state.selected = [];
+      render();
+    });
+
+    submitBtn.addEventListener("click", handleSubmit);
+    viewResultsBtn.addEventListener("click", openModal);
+    modalClose.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+    shareBtn.addEventListener("click", handleShare);
+    resetBtn.addEventListener("click", () => {
+      closeModal();
+      initNewGame();
+    });
+
+    // Boot
+    if (!loadState()) {
+      initNewGame();
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
